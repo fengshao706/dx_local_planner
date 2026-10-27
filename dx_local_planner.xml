@@ -1,0 +1,11 @@
+<class_libraries>
+    <library path="lib/libdx_local_planner">
+        <class name="dx_local_planner/DxLocalPlanner"
+               type="dx_local_planner::DxLocalPlanner"
+               base_class_type="mbf_costmap_core::CostmapController">
+            <description>
+
+            </description>
+        </class>
+    </library>
+</class_libraries>

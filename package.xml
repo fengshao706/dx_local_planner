@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>dx_local_planner</name>
+  <version>1.0.0</version>
+  <description>
+    dx_local_planner
+  </description>
+  <maintainer email="1702526238@qq.com">Jiarui Wu</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <depend>roscpp</depend>
+  <depend>pluginlib</depend>
+  <depend>dynamic_reconfigure</depend>
+
+  <depend>mbf_costmap_core</depend>
+  <depend>mbf_msgs</depend>
+  <depend>costmap_2d</depend>
+
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+  <depend>tf2_geometry_msgs</depend>
+
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>visualization_msgs</depend>
+  <depend>rm_msgs</depend>
+  <depend>dx_global_planner</depend>
+
+  <depend>eigen</depend>
+
+  <export>
+    <mbf_costmap_core plugin="${prefix}/dx_local_planner.xml" />
+  </export>
+</package>
