@@ -25,7 +25,6 @@ find_package(catkin REQUIRED COMPONENTS
 find_package(Eigen3 REQUIRED)
 find_package(OsqpEigen REQUIRED)
 
-## 动态调参: 由 cfg/DxLocalPlanner.cfg 生成 Config 头与参数描述文件
 generate_dynamic_reconfigure_options(
   cfg/DxLocalPlanner.cfg
 )
@@ -88,7 +87,6 @@ install(DIRECTORY include/
   DESTINATION include
 )
 
-# pluginlib 插件描述文件：装在 share 目录，package.xml 的 export 靠它定位插件
 install(FILES dx_local_planner.xml
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )

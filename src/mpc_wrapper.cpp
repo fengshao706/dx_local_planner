@@ -23,10 +23,8 @@ namespace dx_local_planner
 {
   MpcWrapper::MpcWrapper()
   {
-    // 初始化状态缓存
     current_state_.setZero();
 
-    // 参考轨迹初始化为零
     path_refs_.resize(kHorizonSteps);
     for (auto& ref : path_refs_)
     {
@@ -37,11 +35,9 @@ namespace dx_local_planner
 
   MpcWrapper::~MpcWrapper()
   {
-    // solver_ 是成员对象, 析构时自动释放其内部持有的 OSQP 求解器
     is_initialized_ = false;
   }
 
-  // 移动构造函数
   MpcWrapper::MpcWrapper(MpcWrapper&& other) noexcept
     : mpc_solver_(std::move(other.mpc_solver_)),
       is_initialized_(other.is_initialized_),
@@ -61,16 +57,13 @@ namespace dx_local_planner
       path_refs_(std::move(other.path_refs_)),
       terminal_ref_(other.terminal_ref_)
   {
-    // 清空源对象
     other.is_initialized_ = false;
   }
 
-  // 移动赋值运算符
   MpcWrapper& MpcWrapper::operator=(MpcWrapper&& other) noexcept
   {
     if (this != &other)
     {
-      // 移动资源 (solver_ 移动赋值会先释放本对象原有求解器)
       mpc_solver_ = std::move(other.mpc_solver_);
       is_initialized_ = other.is_initialized_;
       weights_dirty_ = other.weights_dirty_;
@@ -89,7 +82,6 @@ namespace dx_local_planner
       path_refs_ = std::move(other.path_refs_);
       terminal_ref_ = other.terminal_ref_;
 
-      // 清空源对象
       other.is_initialized_ = false;
     }
     return *this;
@@ -97,7 +89,6 @@ namespace dx_local_planner
 
   bool MpcWrapper::init()
   {
-    // 防止重复初始化
     if (is_initialized_)
     {
       std::cerr << "[MpcWrapper] Warning: solver already initialized, skip" << std::endl;
@@ -110,12 +101,12 @@ namespace dx_local_planner
       Eigen::Matrix<double, kStateSize, kStateSize>::Zero();
     Eigen::Matrix<double, kStateSize, kInputSize> Bc =
       Eigen::Matrix<double, kStateSize, kInputSize>::Zero();
-    Ac(0, 3) = 1.0; // ṗ_x = v_x
-    Ac(1, 4) = 1.0; // ṗ_y = v_y
-    Ac(2, 5) = 1.0; // ψ̇ = ω
-    Bc(3, 0) = 1.0; // v̇_x = a_x
-    Bc(4, 1) = 1.0; // v̇_y = a_y
-    Bc(5, 2) = 1.0; // ω̇ = α
+    Ac(0, 3) = 1.0;
+    Ac(1, 4) = 1.0;
+    Ac(2, 5) = 1.0;
+    Bc(3, 0) = 1.0;
+    Bc(4, 1) = 1.0;
+    Bc(5, 2) = 1.0;
 
     A_d_ = Eigen::Matrix<double, kStateSize, kStateSize>::Identity() +
       dt * Ac;
@@ -135,10 +126,10 @@ namespace dx_local_planner
 
     for (int k = 0; k < kHorizonSteps + 1; ++k)
     {
-      M_.block(kStateSize * k, 0, kStateSize, kStateSize) = Apow[k]; //填充M矩阵
+      M_.block(kStateSize * k, 0, kStateSize, kStateSize) = Apow[k];
       for (int j = 0; j < k; ++j)
       {
-        C_.block(kStateSize * k, kInputSize * j, kStateSize, kInputSize) = Apow[k - 1 - j] * B_d_; //填充C矩阵
+        C_.block(kStateSize * k, kInputSize * j, kStateSize, kInputSize) = Apow[k - 1 - j] * B_d_;
       }
     }
 
@@ -210,7 +201,7 @@ namespace dx_local_planner
     mpc_solver_.settings()->setWarmStart(true);
 
     mpc_solver_.settings()->setScaling(0);
-    mpc_solver_.data()->setNumberOfVariables(kHorizonSteps * kInputSize); //求解的未知数的个数，每一步的U都要求解
+    mpc_solver_.data()->setNumberOfVariables(kHorizonSteps * kInputSize);
     mpc_solver_.data()->setNumberOfConstraints(kHorizonSteps * kInputSize);
     mpc_solver_.data()->setHessianMatrix(H_sparse);
     mpc_solver_.data()->setGradient(g_qp_);
@@ -375,14 +366,10 @@ namespace dx_local_planner
 
     if (stage < kHorizonSteps)
     {
-      // 路径代价参考 (k = 0, ..., N-1)
-      // y_ref = [p_x, p_y, ψ, v_x, v_y, ω, a_x, a_y, α]
       std::copy(ref_data, ref_data + kRefSize, path_refs_[stage].data());
     }
     else
     {
-      // 终端代价参考 (k = N)
-      // y_ref_e = [p_x, p_y, ψ, v_x, v_y, ω]
       std::copy(ref_data, ref_data + kEndRefSize, terminal_ref_.data());
     }
 
@@ -416,26 +403,24 @@ namespace dx_local_planner
       }
     }
 
-    Eigen::VectorXd Xgoal(kStateSize * (kHorizonSteps + 1)); // 246
+    Eigen::VectorXd Xgoal(kStateSize * (kHorizonSteps + 1));
     Xgoal.setZero();
-    Eigen::VectorXd Ugoal(kInputSize * kHorizonSteps); // 120
+    Eigen::VectorXd Ugoal(kInputSize * kHorizonSteps);
     Ugoal.setZero();
     for (int k = 0; k < kHorizonSteps; ++k)
     {
-      Xgoal.segment(k * kStateSize, kStateSize) = path_refs_[k].head(kStateSize); // 取 6 个状态
-      Ugoal.segment(k * kInputSize, kInputSize) = path_refs_[k].tail(kInputSize); // 取 3 个控制
+      Xgoal.segment(k * kStateSize, kStateSize) = path_refs_[k].head(kStateSize);
+      Ugoal.segment(k * kInputSize, kInputSize) = path_refs_[k].tail(kInputSize);
     }
     Xgoal.segment(kHorizonSteps * kStateSize, kStateSize) = terminal_ref_;
 
     g_qp_ = 2.0 * E_ * current_state_ - 2.0 * C_.transpose() * Qbar_ * Xgoal - 2.0 * Rbar_ * Ugoal;
 
-    // 记录求解开始时间
     auto start_time = std::chrono::high_resolution_clock::now();
 
     mpc_solver_.updateGradient(g_qp_);
     const OsqpEigen::ErrorExitFlag error = mpc_solver_.solveProblem();
 
-    // 记录求解结束时间
     auto end_time = std::chrono::high_resolution_clock::now();
     solve_time_ =
       std::chrono::duration<double>(end_time - start_time).count();

@@ -150,9 +150,6 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
                        const bool& percentage);
 
    protected:
-    // =========================================================================
-    // 多项式轨迹处理函数
-    // =========================================================================
 
     /**
      * @brief dx 全局规划器多项式轨迹回调函数
@@ -235,9 +232,6 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
      */
     bool findSegment(double t, size_t& segment_index, double& local_t) const;
 
-    // =========================================================================
-    // 坐标系转换函数
-    // =========================================================================
 
     /**
      * @brief 将机器人坐标系速度转换为世界坐标系速度
@@ -279,9 +273,6 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
      */
     static double normalizeAngle(double angle);
 
-    // =========================================================================
-    // 可视化函数
-    // =========================================================================
 
     /**
      * @brief 发布预测轨迹用于可视化
@@ -297,9 +288,6 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
      */
     void publishReferencePath(double t_start);
 
-    // =========================================================================
-    // 动态调参
-    // =========================================================================
 
     /**
      * @brief 动态调参回调 (rqt_reconfigure / dynparam)
@@ -331,23 +319,16 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
     double nearestTrajTime(double x, double y, double t_hint) const;
 
     /**
-     * @brief 推进参考时间 t_ref_
+     * @brief 将参考时间钉在机器人的轨迹投影点上
      *
-     * 落后过多（lag 或横向偏差超阈值）时冻结 t_ref_，使参考不再随时间表前移；
-     * 追上后恢复推进。双阈值滞回，避免走走停停。
+     * t_ref_ = t_geom，参考始终从机器人当前在轨迹上的最近点向后看 Tf。
      *
-     * @param x,y    机器人当前位置（map 系）
-     * @param t_wall 自收到轨迹以来的墙钟时间 [s]
+     * @param x,y     机器人当前位置（map 系）
      * @param t_total 轨迹总时长 [s]
-     * @param dt_call 距上次调用的间隔 [s]
      */
-    void updateReferenceTime(double x, double y, double t_wall, double t_total,
-                             double dt_call);
+    void updateReferenceTime(double x, double y, double t_total);
 
    protected:
-    // =========================================================================
-    // 节点和 ROS 组件
-    // =========================================================================
 
     /// 父节点弱指针
     ros::NodeHandle nh_;
@@ -364,9 +345,6 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
     /// Costmap
     costmap_2d::Costmap2DROS* costmap_ros_;
 
-    // =========================================================================
-    // 订阅器和发布器
-    // =========================================================================
 
     /// dx 全局规划器多项式轨迹订阅器
     ros::Subscriber dx_traj_sub_;
@@ -384,9 +362,6 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
     /// 参考路径发布器（可视化）
     ros::Publisher reference_path_pub_;
 
-    // =========================================================================
-    // MPC 相关
-    // =========================================================================
 
     /// MPC 求解器封装
     std::unique_ptr<MpcWrapper> mpc_wrapper_;
@@ -406,18 +381,12 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
     /// 待落地权重 (R 对角 3 项)
     std::array<double, kInputSize> pending_r_{};
 
-    // =========================================================================
-    // 多项式轨迹数据
-    // =========================================================================
 
     /// 轨迹数据互斥锁
     mutable std::mutex traj_mutex_;
 
     /// 缓存的多项式轨迹段
     std::vector<MincoSegment> minco_segments_;
-
-    /// 轨迹起始时间戳
-    ros::Time traj_start_time_;
 
     /// 轨迹总持续时间 [s]
     double traj_total_duration_{0.0};
@@ -428,9 +397,6 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
     /// 轨迹 ID（用于检测更新）
     uint32_t traj_id_{0};
 
-    // =========================================================================
-    // 参数
-    // =========================================================================
 
     /// 轨迹超时时间 [s]，超过此时间未更新则停止
     double traj_timeout_{1.0};
@@ -459,25 +425,16 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
     /// 权重矩阵 R (控制)
     std::vector<double> weight_r_;
 
-    /// 参考时间基：实际用于采样参考轨迹（替代裸的墙钟时间）
+    /// 参考时间基：等于机器人在轨迹上的投影时间
     double t_ref_{0.0};
 
     /// 上周期机器人投影到轨迹上的时间（最近点搜索窗口 + 单调性）
     double t_geom_prev_{0.0};
 
-    /// 参考时间是否处于冻结状态
-    bool ref_holding_{false};
-
-    /// t_ref_ 上次前进的时刻（卡死检测用）
+    /// 几何进度上次前进的时刻（卡死检测用）
     ros::Time last_progress_time_;
 
-    /// 落后参考点超过该秒数则冻结参考时间
-    double hold_lag_{0.4};
-
-    /// 落后参考点小于该秒数则恢复推进
-    double go_lag_{0.2};
-
-    /// 冻结且车辆静止持续该秒数则上报失败 [s]
+    /// 无几何进展且车辆静止持续该秒数则上报失败 [s]
     double stuck_timeout_{5.0};
 
     /// 是否启用航向跟踪
@@ -515,6 +472,6 @@ class DxLocalPlanner : public mbf_costmap_core::CostmapController {
     std::vector<geometry_msgs::PoseStamped> global_plan_;
 };
 
-}  // namespace dx_local_planner
+}
 
-#endif  // DX_LOCAL_PLANNER_DX_LOCAL_PLANNER_HPP_
+#endif

@@ -96,9 +96,6 @@ namespace dx_local_planner
     kAlpha = 2 ///< 角加速度
   };
 
-  // =============================================================================
-  // 类型定义
-  // =============================================================================
 
   /// 状态向量类型 (6x1)
   using StateVector = Eigen::Matrix<double, kStateSize, 1>;
@@ -121,9 +118,6 @@ namespace dx_local_planner
   /// 路径代价权重矩阵类型 (9x9)
   using CostWeightMatrix = Eigen::Matrix<double, kRefSize, kRefSize>;
 
-  // =============================================================================
-  // MPC 求解器封装类
-  // =============================================================================
 
   /**
    * @class MpcWrapper
@@ -289,19 +283,19 @@ namespace dx_local_planner
     std::vector<InputVector> get_predicted_controls() const;
 
   private:
-    OsqpEigen::Solver mpc_solver_; // osqp-eigen 求解器对象
-    bool is_initialized_{false}; // 是否已初始化
-    bool weights_dirty_{false}; // 权重矩阵是否被修改（需要重建 Hessian P）
-    double solve_time_{0.0}; // 上一次求解耗时 [s]
-    StateVector current_state_; // 当前状态缓存
+    OsqpEigen::Solver mpc_solver_;
+    bool is_initialized_{false};
+    bool weights_dirty_{false};
+    double solve_time_{0.0};
+    StateVector current_state_;
 
     Eigen::Matrix<double, kStateSize, kStateSize> A_d_;
     Eigen::Matrix<double, kStateSize, kInputSize> B_d_;
 
-    static constexpr int kQpVarN = kHorizonSteps * (kStateSize + kInputSize) + kStateSize; // QP 变量数
+    static constexpr int kQpVarN = kHorizonSteps * (kStateSize + kInputSize) + kStateSize;
 
     static constexpr int kQpConM = kHorizonSteps * kStateSize + kStateSize +
-      kHorizonSteps * 3 + kHorizonSteps * 3; // 约束行数
+      kHorizonSteps * 3 + kHorizonSteps * 3;
 
     Eigen::MatrixXd M_;
     Eigen::MatrixXd C_;
@@ -314,14 +308,14 @@ namespace dx_local_planner
 
     Eigen::SparseMatrix<double> A_sp_;
 
-    Eigen::MatrixXd Q_, P_, R_; //权重矩阵
+    Eigen::MatrixXd Q_, P_, R_;
 
-    Eigen::VectorXd lb_; // 约束下界/上界
+    Eigen::VectorXd lb_;
     Eigen::VectorXd ub_;
 
-    Eigen::VectorXd z_sol_; // 最优解缓存
+    Eigen::VectorXd z_sol_;
 
-    double a_max_{15.0}; // 默认约束边界
+    double a_max_{15.0};
     double alpha_max_{3.0};
     double v_max_{8.0};
     double omega_max_{3.5};
@@ -331,6 +325,6 @@ namespace dx_local_planner
 
     void rebuild_solver();
   };
-} // namespace dx_local_planner
+}
 
-#endif  // DX_LOCAL_PLANNER
+#endif
